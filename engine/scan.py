@@ -50,7 +50,7 @@ MONEY_FLOAT = re.compile(
 MONEY_JS = re.compile(r"\b(price|amount|balance|cost)\s*[:=]\s*\d+\.\d+")
 DATE_STORE = re.compile(r"\b(created_at|updated_at|createdAt|updatedAt)\s*[:=]\s*['\"][^'\"]+['\"]")
 ISO_HINT = re.compile(r"\d{4}-\d{2}-\d{2}T")
-RETRY = re.compile(r"\b(retry|backoff|exponential)\b", re.I)
+RETRY = re.compile(r"\b(retry|retries|retryable|backoff|exponential|RETRY_DELAYS(?:_MS)?)\b", re.I)
 AUTH = re.compile(r"\b(auth|session|jwt|bearer|requireUser|getServerSession|middleware)\b", re.I)
 PAGINATION = re.compile(r"\b(limit|cursor|page|offset|per_page|pageSize)\b")
 SDK_CTOR = re.compile(
@@ -59,12 +59,33 @@ SDK_CTOR = re.compile(
 ROUTE_FILE = re.compile(r"(^|/)(route\.(ts|js)|pages/api/|.*/api/.*\.(ts|js|py))$")
 
 
-def iter_files(root: Path) -> list[Path]:
+def _match_path(rel_path: str, patterns: list[str] | None) -> bool:
+    if not patterns:
+        return False
+    for pat in patterns:
+        pat = pat.strip().strip("/")
+        if not pat:
+            continue
+        if rel_path == pat or rel_path.startswith(pat + "/") or rel_path.endswith("/" + pat):
+            return True
+        if "*" in pat:
+            rx = re.escape(pat).replace(r"\*", ".*")
+            if re.fullmatch(rx, rel_path):
+                return True
+    return False
+
+
+def iter_files(root: Path, allow: list[str] | None = None, deny: list[str] | None = None) -> list[Path]:
     out = []
     for p in root.rglob("*"):
         if not p.is_file():
             continue
         if any(part in SKIP_DIRS for part in p.parts):
+            continue
+        r = rel(root, p)
+        if deny and _match_path(r, deny):
+            continue
+        if allow and not _match_path(r, allow):
             continue
         out.append(p)
     return out
@@ -156,9 +177,39 @@ def _result(n: int, findings: list[Finding], note: str) -> CheckResult:
     return CheckResult(number=n, name=name, status=status, findings=findings, note=note)
 
 
-def scan_tree(root: Path, target: str = "local", branch: str = "local", pin_sha: str = "") -> AuditResult:
+def _apply_waivers(findings: list[Finding], waivers: list[dict] | None) -> list[Finding]:
+    if not waivers:
+        return findings
+    kept: list[Finding] = []
+    for f in findings:
+        waived = False
+        for w in waivers:
+            if int(w.get("check", -1)) != f.check:
+                continue
+            path = str(w.get("path") or "")
+            line = w.get("line")
+            if path and f.path != path:
+                continue
+            if line is not None and int(line) != f.line:
+                continue
+            waived = True
+            break
+        if not waived:
+            kept.append(f)
+    return kept
+
+
+def scan_tree(
+    root: Path,
+    target: str = "local",
+    branch: str = "local",
+    pin_sha: str = "",
+    allow: list[str] | None = None,
+    deny: list[str] | None = None,
+    waivers: list[dict] | None = None,
+) -> AuditResult:
     root = root.resolve()
-    files = iter_files(root)
+    files = iter_files(root, allow=allow, deny=deny)
     texts = {p: read_text(p) for p in files}
     code_files = [p for p in files if p.suffix in CODE_EXT]
     results: list[CheckResult] = []
@@ -658,6 +709,13 @@ def scan_tree(root: Path, target: str = "local", branch: str = "local", pin_sha:
     results.append(_result(20, f20, "Recorded construction sites even when unique."))
 
     assert len(results) == 20
+    if waivers:
+        rebuilt: list[CheckResult] = []
+        for c in results:
+            kept = _apply_waivers(c.findings, waivers)
+            rebuilt.append(_result(c.number, kept, c.note))
+        results = rebuilt
+        related = _apply_waivers(related, waivers)
     return AuditResult(
         target=target,
         branch=branch,

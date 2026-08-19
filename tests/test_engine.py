@@ -23,3 +23,19 @@ def test_fixture_hits_expected_checks():
 def test_never_skips():
     result = scan_tree(ROOT / "fixtures" / "shipped-fast")
     assert [c.number for c in result.checks] == list(range(1, 21))
+
+
+def test_allow_narrows_tree():
+    result = scan_tree(ROOT / "fixtures" / "shipped-fast", allow=["prisma"])
+    by = {c.number: c for c in result.checks}
+    assert by[18].status == "proposed"
+    assert by[6].status == "none-found"
+
+
+def test_waiver_drops_finding():
+    result = scan_tree(
+        ROOT / "fixtures" / "shipped-fast",
+        waivers=[{"check": 6, "path": "app/api/items/route.ts"}],
+    )
+    by = {c.number: c for c in result.checks}
+    assert by[6].status == "none-found"

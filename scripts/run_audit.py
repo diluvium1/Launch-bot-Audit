@@ -27,6 +27,9 @@ def main() -> int:
     parser.add_argument("--client-report", action="store_true")
     parser.add_argument("--client-name", default="")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--allow", action="append", default=[], help="Only scan these path prefixes (repeatable)")
+    parser.add_argument("--deny", action="append", default=[], help="Skip these path prefixes (repeatable)")
+    parser.add_argument("--waivers", type=Path, help="JSON list of {check, path, line?} to suppress")
     args = parser.parse_args()
 
     work = Path(args.work)
@@ -34,7 +37,18 @@ def main() -> int:
         print(f"missing work tree: {work}", file=sys.stderr)
         return 2
 
-    result = scan_tree(work, target=args.target, branch=args.branch, pin_sha=args.pin_sha)
+    waivers = []
+    if args.waivers:
+        waivers = json.loads(args.waivers.read_text())
+    result = scan_tree(
+        work,
+        target=args.target,
+        branch=args.branch,
+        pin_sha=args.pin_sha,
+        allow=args.allow or None,
+        deny=args.deny or None,
+        waivers=waivers or None,
+    )
     paths = write_reports(
         result,
         Path(args.out),

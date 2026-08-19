@@ -55,6 +55,10 @@ on:
       - "schema/**"
       - "scripts/**"
       - "examples/**"
+      - "engine/**"
+      - "tests/**"
+      - "saas/**"
+      - "fixtures/**"
 
 permissions:
   contents: read

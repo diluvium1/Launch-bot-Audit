@@ -14,6 +14,9 @@ if str(ROOT) not in sys.path:
 
 from engine.report import render_client, render_technical  # noqa: E402
 from engine.scan import scan_tree  # noqa: E402
+from engine.store import record  # noqa: E402
+
+STORE = ROOT / ".lba" / "findings.jsonl"
 
 DEFAULT_WORK = ROOT / "fixtures" / "shipped-fast"
 PLANS = {
@@ -26,7 +29,12 @@ PLANS = {
 
 
 def run_scan(work: Path):
-    return scan_tree(work, target=work.name, branch="local")
+    result = scan_tree(work, target=work.name, branch="local")
+    try:
+        record(result, STORE)
+    except OSError:
+        pass
+    return result
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -81,7 +89,8 @@ class Handler(BaseHTTPRequestHandler):
 <p>
   <a href="/report.md?work={work}">Technical report</a> ·
   <a href="/client.md?work={work}">Client report</a> ·
-  <a href="/api/scorecard?work={work}">JSON scorecard</a>
+  <a href="/api/scorecard?work={work}">JSON scorecard</a> ·
+          <a href="/trust">Trust</a>
 </p>
 <table><thead><tr><th>#</th><th>Check</th><th>Status</th><th>Count</th></tr></thead>
 <tbody>{rows}</tbody></table>
@@ -106,6 +115,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/health":
             self._text(json.dumps({"ok": True}), "application/json")
+            return
+        if parsed.path == "/trust":
+            trust = ROOT / "saas" / "static" / "trust.html"
+            self._html(trust.read_text(encoding="utf-8") if trust.exists() else "<h1>Trust</h1>")
             return
         self._html("<h1>Not found</h1>", 404)
 

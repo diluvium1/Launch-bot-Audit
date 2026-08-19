@@ -28,6 +28,14 @@ Do **not** wait to finish a multi-tenant SaaS before selling. Launch all three a
 - Service: $790 audit / $1,900 harden / $4,500 studio
 - SaaS (later): $49 / $199 / custom — only after weekly cadence is a real job
 
-## Still missing for a real SaaS SKU
+## Shipped in this pack (beyond the three surfaces)
 
-GitHub App, finding store, billing, waive flow, monorepo allowlist, no-training policy page. Tracked as follow-up, not a launch blocker for the service.
+- Path `--allow` / `--deny` (monorepo slice)
+- `--waivers` JSON (suppress a `check` + `path` + optional `line`)
+- Append-only finding store (`engine/store.py`, used by the SaaS shell)
+- Trust page: `docs/TRUST.md` and `/trust`
+- Marketplace copy: `docs/MARKETPLACE.md`
+
+## Still missing for a billed SaaS SKU
+
+GitHub App, org install, Stripe, hosted multi-tenant, scheduled weekly jobs. Not a launch blocker for the $790 service.

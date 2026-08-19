@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/diluvium1/Launch-bot-Audit/schema/workflow-variables.schema.json",
+  "title": "Launch bot Audit workflow variables",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["target_repo", "branch", "delivery_mode"],
+  "properties": {
+    "target_repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "description": "GitHub owner/name to audit."
+    },
+    "branch": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._/-]+$",
+      "default": "main"
+    },
+    "pin_sha": {
+      "type": "string",
+      "pattern": "^$|^[0-9a-f]{7,40}$",
+      "default": ""
+    },
+    "delivery_mode": {
+      "type": "string",
+      "enum": ["diff", "pr"],
+      "default": "diff"
+    },
+    "github_account_id": {
+      "type": "string",
+      "default": "4533c328-cf88-433c-8d2a-47dafb9b656e"
+    },
+    "client_name": {
+      "type": "string",
+      "default": ""
+    },
+    "client_report": {
+      "type": "boolean",
+      "default": false
+    },
+    "apply_slice": {
+      "type": "string",
+      "enum": ["none", "option3", "custom"],
+      "default": "none"
+    },
+    "custom_slice": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "open_pr": {
+      "type": "boolean",
+      "default": false
+    },
+    "size_gate_mb": {
+      "type": "number",
+      "minimum": 0,
+      "default": 5
+    },
+    "retry_delays_ms": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 },
+      "default": [200, 400, 800]
+    },
+    "artifact_prefix": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "default": "hardening-audit"
+    },
+    "work_root": {
+      "type": "string",
+      "default": "work"
+    },
+    "baseline_root": {
+      "type": "string",
+      "default": "baselines"
+    },
+    "include_lockfiles_in_diff": {
+      "type": "boolean",
+      "default": false
+    },
+    "cadence": {
+      "type": "string",
+      "enum": ["off", "on-demand", "weekly"],
+      "default": "off"
+    }
+  }
+}

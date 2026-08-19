@@ -1,0 +1,10 @@
+# Apply the small slice locally after a dry run. Still no PR.
+target_repo: diluvium1/empathic-voice-interface-starter
+branch: main
+pin_sha: 13b8f9220c689f7cf3684741c5b887e46deae5c2
+delivery_mode: diff
+client_report: true
+apply_slice: option3
+open_pr: false
+cadence: "off"
+retry_delays_ms: [200, 400, 800]

@@ -1,0 +1,199 @@
+# Launch bot Audit — parameterized hardening workflow
+# Resolve with: python3 scripts/resolve_variables.py [--file overlay.yaml] [--set k=v]
+# Validate with: python3 scripts/validate_variables.py [overlay.yaml ...]
+
+name: hardening-audit
+version: "1.1.0"
+description: >
+  Supervised 20-point hardening audit. Variables are declared here, validated
+  against schema/workflow-variables.schema.json, then interpolated into every
+  step. Nothing in this file is a secret.
+
+# ---------------------------------------------------------------------------
+# Variables
+# Each entry is interpolable as ${var} in steps, or LBA_<UPPER_SNAKE> in env.
+# Precedence (highest last): defaults → file overlay → env → --set / dispatch.
+# ---------------------------------------------------------------------------
+variables:
+  target_repo:
+    type: string
+    required: true
+    pattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    description: GitHub owner/name to audit.
+    example: diluvium1/empathic-voice-interface-starter
+
+  branch:
+    type: string
+    required: true
+    default: main
+    pattern: "^[A-Za-z0-9._/-]+$"
+    description: Branch or tag to snapshot. Prefer a SHA via pin_sha after resolve.
+
+  pin_sha:
+    type: string
+    required: false
+    default: ""
+    pattern: "^$|^[0-9a-f]{7,40}$"
+    description: If set, snapshot this commit instead of the moving branch tip.
+
+  delivery_mode:
+    type: string
+    required: true
+    default: diff
+    enum: [diff, pr]
+    description: "diff = report + local patch only. pr = allowed to open a PR after a second yes."
+
+  github_account_id:
+    type: string
+    required: false
+    default: "4533c328-cf88-433c-8d2a-47dafb9b656e"
+    description: SuperAgent / Gamut GitHub account id for the proxy. Override per tenant.
+
+  client_name:
+    type: string
+    required: false
+    default: ""
+    description: Appears on the client-facing cover sheet. Empty = use owner login.
+
+  client_report:
+    type: boolean
+    required: false
+    default: false
+    description: Write the stakeholder wrap in addition to the technical report.
+
+  apply_slice:
+    type: string
+    required: false
+    default: none
+    enum: [none, option3, custom]
+    description: >
+      none = dry run / propose only. option3 = dead code + loading/error + retry.
+      custom = only the ids in custom_slice.
+
+  custom_slice:
+    type: array
+    items: { type: string }
+    required: false
+    default: []
+    description: Finding ids to apply when apply_slice=custom (e.g. [L-1, M-1]).
+
+  open_pr:
+    type: boolean
+    required: false
+    default: false
+    description: Open a pull request. Ignored unless delivery_mode=pr AND the user approved this run.
+
+  size_gate_mb:
+    type: number
+    required: false
+    default: 5
+    minimum: 0
+    description: Abort a first-run if GitHub `size` (KB/1024) exceeds this many MB of advertised source. 0 disables.
+
+  retry_delays_ms:
+    type: array
+    items: { type: integer, minimum: 0 }
+    required: false
+    default: [200, 400, 800]
+    description: Backoff schedule proposed or applied for check 14.
+
+  artifact_prefix:
+    type: string
+    required: false
+    default: hardening-audit
+    pattern: "^[A-Za-z0-9._-]+$"
+    description: Prefix for report and patch filenames.
+
+  work_root:
+    type: string
+    required: false
+    default: work
+    description: Working copy directory (relative to repo root, or absolute).
+
+  baseline_root:
+    type: string
+    required: false
+    default: baselines
+    description: Persistent untouched snapshot directory. Never edit this tree.
+
+  include_lockfiles_in_diff:
+    type: boolean
+    required: false
+    default: false
+    description: When false, exclude pnpm-lock.yaml / package-lock.json / yarn.lock from patches.
+
+  cadence:
+    type: string
+    required: false
+    default: "off"
+    enum: ["off", "on-demand", "weekly"]
+    description: Recurring run. Stay off until a supervised dry run has been reviewed.
+
+# ---------------------------------------------------------------------------
+# Steps — ${var} is substituted from the resolved map. Scripts also read LBA_*.
+# ---------------------------------------------------------------------------
+steps:
+  - id: validate
+    name: Validate variables
+    run: python3 scripts/validate_variables.py --resolved
+
+  - id: size_gate
+    name: Size gate
+    run: python3 scripts/size_gate.py --repo ${target_repo}
+
+  - id: snapshot
+    name: Persistent baseline + working copy
+    run: python3 scripts/snapshot_repo.py --repo ${target_repo} --ref ${pin_sha:-${branch}}
+
+  - id: inventory
+    name: Inventory
+    run: python3 scripts/inventory.py --work ${work_root}
+
+  - id: checklist
+    name: Run 20 checks in order
+    agent: codebase-hardening-audit
+    with:
+      target_repo: ${target_repo}
+      branch: ${branch}
+      pin_sha: ${pin_sha}
+      delivery_mode: ${delivery_mode}
+
+  - id: technical_report
+    name: Write technical report
+    uses: templates/technical-report.md
+    output: artifacts/${artifact_prefix}-${target_repo_slug}.md
+
+  - id: client_report
+    name: Write client report
+    if: ${client_report}
+    uses: templates/client-report.md
+    output: artifacts/${artifact_prefix}-${target_repo_slug}-client.md
+
+  - id: present_options
+    name: Present options and wait
+    if: ${apply_slice == 'none'}
+    halt: true
+
+  - id: apply
+    name: Apply approved slice
+    if: ${apply_slice != 'none'}
+    run: echo "Apply ${apply_slice} in ${work_root} only; diff against ${baseline_root}"
+
+  - id: patch
+    name: Emit unified diff
+    if: ${apply_slice != 'none'}
+    run: python3 scripts/emit_patch.py --baseline ${baseline_root} --work ${work_root} --out artifacts/${artifact_prefix}-${target_repo_slug}.patch
+
+  - id: scorecard
+    name: Refresh scorecards
+    run: python3 scripts/scorecard.py --report artifacts/${artifact_prefix}-${target_repo_slug}.md
+
+  - id: maybe_pr
+    name: Open PR
+    if: ${open_pr && delivery_mode == 'pr'}
+    halt_unless_approved: true
+    run: echo "PR path is gated; do not run without an explicit yes for this run."
+
+  - id: closeout
+    name: Close-out
+    run: python3 scripts/closeout.py

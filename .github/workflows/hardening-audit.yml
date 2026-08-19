@@ -1,0 +1,121 @@
+name: Launch bot Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_repo:
+        description: GitHub owner/name
+        required: true
+        type: string
+      branch:
+        description: Branch or tag
+        required: true
+        default: main
+        type: string
+      pin_sha:
+        description: Optional commit SHA
+        required: false
+        type: string
+      delivery_mode:
+        description: diff (report only) or pr
+        required: true
+        default: diff
+        type: choice
+        options: [diff, pr]
+      client_report:
+        description: Write stakeholder wrap
+        required: false
+        default: false
+        type: boolean
+      apply_slice:
+        description: none / option3 / custom
+        required: false
+        default: none
+        type: choice
+        options: [none, option3, custom]
+      open_pr:
+        description: Open a PR (also needs delivery_mode=pr)
+        required: false
+        default: false
+        type: boolean
+      size_gate_mb:
+        description: Abort if advertised size exceeds this many MB (0 disables)
+        required: false
+        default: "5"
+        type: string
+      dry_run:
+        description: Validate variables only (no clone)
+        required: false
+        default: true
+        type: boolean
+
+  pull_request:
+    paths:
+      - "workflows/**"
+      - "schema/**"
+      - "scripts/**"
+      - "examples/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install script dependencies
+        run: pip install -r scripts/requirements.txt
+      - name: Validate workflow defaults and examples
+        run: |
+          python3 scripts/validate_variables.py
+          python3 scripts/validate_variables.py examples/diluvium1.evi-starter.yaml examples/option3-local.yaml
+      - name: Resolve dispatch overlay when present
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          LBA_TARGET_REPO: ${{ inputs.target_repo }}
+          LBA_BRANCH: ${{ inputs.branch }}
+          LBA_PIN_SHA: ${{ inputs.pin_sha }}
+          LBA_DELIVERY_MODE: ${{ inputs.delivery_mode }}
+          LBA_CLIENT_REPORT: ${{ inputs.client_report }}
+          LBA_APPLY_SLICE: ${{ inputs.apply_slice }}
+          LBA_OPEN_PR: ${{ inputs.open_pr }}
+          LBA_SIZE_GATE_MB: ${{ inputs.size_gate_mb }}
+        run: |
+          python3 scripts/resolve_variables.py
+          python3 scripts/validate_variables.py --resolved
+
+  snapshot:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.dry_run == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install script dependencies
+        run: pip install -r scripts/requirements.txt
+      - name: Size gate + snapshot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LBA_TARGET_REPO: ${{ inputs.target_repo }}
+          LBA_BRANCH: ${{ inputs.branch }}
+          LBA_PIN_SHA: ${{ inputs.pin_sha }}
+          LBA_DELIVERY_MODE: ${{ inputs.delivery_mode }}
+          LBA_SIZE_GATE_MB: ${{ inputs.size_gate_mb }}
+        run: |
+          python3 scripts/resolve_variables.py
+          python3 scripts/size_gate.py
+          python3 scripts/snapshot_repo.py
+          python3 scripts/inventory.py --work "work/$(python3 -c 'import json;print(json.load(open(\".lba/resolved.json\"))[\"target_repo_slug\"])')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baseline-ref
+          path: |
+            baselines/**/ref.txt
+            baselines/**/root-prefix.txt
+            .lba/resolved.json

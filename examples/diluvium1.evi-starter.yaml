@@ -1,0 +1,12 @@
+# Overlay for the first supervised target. No secrets.
+target_repo: diluvium1/empathic-voice-interface-starter
+branch: main
+pin_sha: 13b8f9220c689f7cf3684741c5b887e46deae5c2
+delivery_mode: diff
+client_name: Diluvium
+client_report: true
+apply_slice: none
+open_pr: false
+size_gate_mb: 5
+cadence: "off"
+artifact_prefix: evi-starter

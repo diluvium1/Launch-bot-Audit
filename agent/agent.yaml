@@ -1,0 +1,37 @@
+name: Launch bot Audit
+slug: launch-bot-audit
+version: "1.1.0"
+description: >
+  Audit a GitHub repository against a fixed 20-point hardening checklist.
+  Report every finding with file and line; apply or propose an approved slice.
+category: Ops
+icon: code-2
+tags:
+  - Ops
+  - Codebase Hardening
+  - GitHub
+  - Launch
+  - Workflow variables
+
+works_with:
+  - type: api_account
+    slug: github
+
+skills:
+  - codebase-hardening-audit
+
+workflow: workflows/hardening-audit.yaml
+
+defaults:
+  delivery_mode: diff
+  open_pr: false
+  cadence: off
+  size_gate_mb: 5
+
+standing_files:
+  - agent/CLAUDE.md
+  - agent/PROMPT.md
+
+developer:
+  name: diluvium1
+  url: https://github.com/diluvium1

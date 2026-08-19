@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -12,12 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from engine.jobs import save as save_job  # noqa: E402
+from engine.jobs import validate as validate_job  # noqa: E402
 from engine.report import render_client, render_technical  # noqa: E402
 from engine.scan import scan_tree  # noqa: E402
 from engine.store import record  # noqa: E402
 
 STORE = ROOT / ".lba" / "findings.jsonl"
-
+JOBS = ROOT / ".lba" / "jobs.jsonl"
 DEFAULT_WORK = ROOT / "fixtures" / "shipped-fast"
 PLANS = {
     "skill": {"price": "$39 one-time", "repos": 1, "cadence": "on-demand"},
@@ -37,6 +40,10 @@ def run_scan(work: Path):
     return result
 
 
+def payment_link() -> str:
+    return (os.environ.get("STRIPE_PAYMENT_LINK_AUDIT") or "").strip()
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -49,13 +56,34 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
-    def _text(self, body: str, ctype: str = "text/markdown; charset=utf-8"):
+    def _text(self, body: str, ctype: str = "text/markdown; charset=utf-8", status: int = 200):
         payload = body.encode()
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
+
+    def _file(self, path: Path, ctype: str):
+        if not path.exists():
+            self._html("<h1>Not found</h1>", 404)
+            return
+        self._text(path.read_text(encoding="utf-8"), ctype)
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path != "/intake":
+            self._html("<h1>Not found</h1>", 404)
+            return
+        length = int(self.headers.get("Content-Length") or "0")
+        raw = self.rfile.read(length).decode("utf-8", errors="replace")
+        fields = {k: (v[0] if v else "") for k, v in parse_qs(raw, keep_blank_values=True).items()}
+        errors = validate_job(fields)
+        if errors:
+            self._text(json.dumps({"error": "; ".join(errors)}), "application/json", 400)
+            return
+        row = save_job(JOBS, fields)
+        self._text(json.dumps({"id": row["id"], "status": row["status"]}), "application/json")
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -85,12 +113,12 @@ class Handler(BaseHTTPRequestHandler):
 <body>
 <h1>Launch bot Audit</h1>
 <p class="muted">One engine. Three surfaces: Claude skill, done-for-you service, local SaaS shell.</p>
+<p><a href="/buy">Buy Launch Audit — $790</a> · <a href="/trust">Trust</a> · <a href="/sample-client.md">Sample</a></p>
 <p>Target: <code>{work}</code> · {totals['proposed']} proposed · {totals['none_found']} none-found · {totals['related']} related</p>
 <p>
   <a href="/report.md?work={work}">Technical report</a> ·
   <a href="/client.md?work={work}">Client report</a> ·
-  <a href="/api/scorecard?work={work}">JSON scorecard</a> ·
-          <a href="/trust">Trust</a>
+  <a href="/api/scorecard?work={work}">JSON scorecard</a>
 </p>
 <table><thead><tr><th>#</th><th>Check</th><th>Status</th><th>Count</th></tr></thead>
 <tbody>{rows}</tbody></table>
@@ -100,11 +128,23 @@ class Handler(BaseHTTPRequestHandler):
 </body></html>"""
             )
             return
+        if parsed.path in {"/buy", "/launch"}:
+            self._file(ROOT / "saas" / "static" / "buy.html", "text/html; charset=utf-8")
+            return
         if parsed.path == "/report.md":
             self._text(render_technical(run_scan(work)))
             return
         if parsed.path == "/client.md":
             self._text(render_client(run_scan(work), client_name="Prospect"))
+            return
+        if parsed.path == "/sample-client.md":
+            self._file(ROOT / "service" / "sample" / "sample-client.md", "text/markdown; charset=utf-8")
+            return
+        if parsed.path == "/invoice.md":
+            self._file(ROOT / "service" / "invoice.md", "text/markdown; charset=utf-8")
+            return
+        if parsed.path == "/offer.md":
+            self._file(ROOT / "service" / "OFFER.md", "text/markdown; charset=utf-8")
             return
         if parsed.path == "/api/scorecard":
             result = run_scan(work)
@@ -113,8 +153,15 @@ class Handler(BaseHTTPRequestHandler):
                 "application/json",
             )
             return
+        if parsed.path == "/api/launch-config":
+            link = payment_link()
+            self._text(
+                json.dumps({"sku": "launch-audit", "amount_usd": 790, "stripe_payment_link": link or None}),
+                "application/json",
+            )
+            return
         if parsed.path == "/health":
-            self._text(json.dumps({"ok": True}), "application/json")
+            self._text(json.dumps({"ok": True, "buy": "/buy"}), "application/json")
             return
         if parsed.path == "/trust":
             trust = ROOT / "saas" / "static" / "trust.html"
@@ -128,6 +175,7 @@ def main() -> int:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
     httpd = ThreadingHTTPServer((host, port), Handler)
     print(f"Launch bot Audit SaaS shell http://{host}:{port}", flush=True)
+    print(f"Buy: http://{host}:{port}/buy", flush=True)
     httpd.serve_forever()
     return 0
 

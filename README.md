@@ -62,7 +62,9 @@ python3 scripts/run_audit.py --work fixtures/shipped-fast --target fixture/shipp
 python3 saas/app.py 8787   # http://127.0.0.1:8787
 ```
 
-Import `agent/` as the agent template. Invoke the skill `codebase-hardening-audit`. Sell from `service/OFFER.md`. Do **not** enable a cadence until a supervised dry run has been reviewed.
+**Live SKU:** Launch Audit **$790**. Book at `/buy` (`python3 saas/app.py 8790`), pay the [invoice](service/invoice.md) (or set `STRIPE_PAYMENT_LINK_AUDIT`), send [outreach](service/outreach.md).
+
+Import `agent/` as the agent template. Invoke the skill `codebase-hardening-audit`. Do **not** enable a cadence until a supervised dry run has been reviewed.
 
 ## Defaults from the first supervised run
 

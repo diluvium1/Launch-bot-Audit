@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Launch Audit — $790</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font: 16px/1.5 ui-sans-serif, system-ui; margin: 0; color: #111; background: #fafafa }
+    main { max-width: 720px; margin: 0 auto; padding: 2rem 1.25rem 4rem }
+    h1 { font-size: 1.75rem; margin: 0 0 .5rem }
+    .price { font-size: 1.25rem; font-weight: 650 }
+    .muted { color: #555 }
+    .card { background: #fff; border: 1px solid #e6e6e6; border-radius: 12px; padding: 1.25rem 1.4rem; margin: 1.25rem 0 }
+    label { display: block; font-weight: 600; margin: .85rem 0 .3rem }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: .55rem .65rem; border: 1px solid #ccc; border-radius: 8px; font: inherit }
+    textarea { min-height: 4.5rem }
+    button, .btn { display: inline-block; background: #111; color: #fff; border: 0; border-radius: 999px; padding: .7rem 1.2rem; font: inherit; font-weight: 650; cursor: pointer; text-decoration: none }
+    button.secondary, .btn.secondary { background: #fff; color: #111; border: 1px solid #111 }
+    ul { padding-left: 1.2rem }
+    .row { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1rem }
+    .ok { color: #0a7a32; font-weight: 650 }
+    .warn { color: #8a4b00 }
+  </style>
+</head>
+<body>
+<main>
+  <p class="muted"><a href="/">Dashboard</a> · <a href="/trust">Trust</a> · <a href="/sample-client.md">Sample report</a></p>
+  <h1>Launch Audit</h1>
+  <p class="price">$790 · 3 business days · one repo</p>
+  <p>20-point launch-hygiene review of a codebase that shipped fast. Technical scorecard plus a client write-up. <strong>Propose only.</strong> Not a pentest. Not SOC 2. Not a certification.</p>
+
+  <div class="card">
+    <h2>You get</h2>
+    <ul>
+      <li>All 20 checks, in order. Empty checks are <code>none found</code> — never skipped.</li>
+      <li>File:line evidence. Related items labeled related (we do not pad auth misses).</li>
+      <li>A stakeholder summary with High / Medium / Low.</li>
+      <li>Cap: ≤ 40k LOC, one language family. Delivery = report + diff. No PR unless you ask.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>1. Book</h2>
+    <p class="muted">Payment does not start work until we have repo access.</p>
+    <form id="intake" method="post" action="/intake">
+      <label for="email">Work email</label>
+      <input id="email" name="email" type="email" required placeholder="you@company.com">
+
+      <label for="target_repo">Repository (owner/name)</label>
+      <input id="target_repo" name="target_repo" required pattern="[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+" placeholder="acme/app">
+
+      <label for="branch">Branch</label>
+      <input id="branch" name="branch" required value="main">
+
+      <label for="delivery_mode">Delivery</label>
+      <select id="delivery_mode" name="delivery_mode">
+        <option value="diff" selected>Report + diff (default)</option>
+        <option value="pr">May open a PR — only after a second yes</option>
+      </select>
+
+      <label for="audience">Audience</label>
+      <select id="audience" name="audience">
+        <option value="private" selected>Private demo — keep the URL closed</option>
+        <option value="public">Public product — token/session gating is in scope as a finding</option>
+      </select>
+
+      <label for="allow">Path allowlist (monorepos)</label>
+      <input id="allow" name="allow" placeholder="apps/web, packages/api">
+
+      <label for="do_not_touch">Files we must not touch</label>
+      <textarea id="do_not_touch" name="do_not_touch" placeholder="vendor/, generated/"></textarea>
+
+      <div class="row">
+        <button type="submit">Submit intake</button>
+        <a class="btn secondary" href="/invoice.md">Download invoice ($790)</a>
+      </div>
+    </form>
+    <p id="status" class="muted"></p>
+  </div>
+
+  <div class="card">
+    <h2>2. Pay</h2>
+    <p id="pay-copy">Card checkout is a Stripe Payment Link you paste into the server env as <code>STRIPE_PAYMENT_LINK_AUDIT</code>. Until then, pay on the invoice.</p>
+    <div class="row">
+      <a id="pay-btn" class="btn" href="/invoice.md">Pay $790 by invoice</a>
+    </div>
+  </div>
+</main>
+<script>
+fetch("/api/launch-config").then(r => r.json()).then(cfg => {
+  const btn = document.getElementById("pay-btn");
+  const copy = document.getElementById("pay-copy");
+  if (cfg.stripe_payment_link) {
+    btn.href = cfg.stripe_payment_link;
+    btn.textContent = "Pay $790 with card";
+    copy.textContent = "Stripe Payment Link is configured. Intake still required so we know which repo to scan.";
+  }
+}).catch(() => {});
+document.getElementById("intake").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const status = document.getElementById("status");
+  status.textContent = "Submitting…";
+  const body = new URLSearchParams(new FormData(e.target));
+  const res = await fetch("/intake", { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok) {
+    status.className = "ok";
+    status.textContent = "Booked as " + data.id + ". Pay next, then grant repo read access.";
+  } else {
+    status.className = "warn";
+    status.textContent = data.error || "Could not save intake.";
+  }
+});
+</script>
+</body>
+</html>

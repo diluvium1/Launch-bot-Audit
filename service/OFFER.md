@@ -1,48 +1,48 @@
-# Launch bot Audit — service offer
+# Launch Audit — $790 (the live SKU)
 
-Sell this **now**. The skill is the top of funnel. The SaaS shell is the roadmap, not the SKU.
+**Not a pentest. Not SOC 2. Not a certification.** Cadence off. No pull request unless you ask.
 
-## Skus
+| | |
+|---|---|
+| Price | **USD 790** |
+| What | 20-point static launch-hygiene review of **one** repository |
+| Cap | ≤ 40k LOC, one language family |
+| Turnaround | 3 business days after payment **and** repo read access |
+| Delivery | Technical scorecard + client report. Propose only |
 
-| SKU | Price | What they get | Turnaround |
-|---|---|---|---|
-| Launch Audit | **$790** | 20-point technical report + client PDF. Propose only. 1 repo, ≤ 40k LOC, 1 language family. | 3 business days |
-| Launch Harden | **$1,900** | Audit + approved option-3 patch (dead code, loading/error, retry). Diff first. PR only if they ask. | 5 business days |
-| Studio | **$4,500** | Up to 3 repos or one package in a monorepo. Re-audit within 30 days. | 10 business days |
+Harden ($1,900) and Studio ($4,500) stay on the menu; they are not this launch.
 
-Not a pentest. Not a SOC 2. Not unlimited LOC.
+## Book
 
-## Intake (copy into Stripe / Typeform)
+1. Open `/buy` on the local (or hosted) shell, or fill the five fields below and send them with payment.
+2. Pay the [invoice](invoice.md) **or** a Stripe Payment Link if `STRIPE_PAYMENT_LINK_AUDIT` is set.
+3. Grant read access (`owner/repo` + branch, or a collaborator invite).
 
-1. `owner/repo` and branch
-2. Delivery: `diff` (default) or `pr`
-3. Audience: private demo vs public product (drives H-1)
-4. Languages / path allowlist if monorepo
-5. Files we must not touch
+Intake fields:
 
-## Runbook
+1. `owner/repo` and branch  
+2. Delivery: `diff` (default) or `pr`  
+3. Audience: private demo vs public product (drives H-1)  
+4. Path allowlist if monorepo  
+5. Files we must not touch  
 
-```bash
-python3 scripts/resolve_variables.py --file service/overlays/audit.yaml --set target_repo=OWNER/REPO
-python3 scripts/snapshot_repo.py --file .lba/does-not-exist-use-set.yaml --repo OWNER/REPO
-python3 scripts/run_audit.py --work work/OWNER-REPO --target OWNER/REPO --client-report --prefix artifacts/client-job
-```
-
-Or scan a local tree (no GitHub):
-
-```bash
-python3 scripts/run_audit.py --work fixtures/shipped-fast --target fixture/shipped-fast --client-report --prefix artifacts/sample
-```
-
-Send `artifacts/sample.md` + `artifacts/sample-client.md`. Wait for option 1 / 2 / 3.
-
-## Scope limits (print on the invoice)
+## Scope (print on the invoice)
 
 - Static review of one snapshot. No live prod, no credential use, no load test.
 - Checks that need a DB we do not have still run and report `none found`.
 - Related findings (page-level token mint) are documented, not padded into check 17.
 - We do not enable a weekly cadence without a reviewed dry run.
 
-## Sample
+## Sample + trust
 
-Redacted sample lives at `service/sample/` after you run the fixture command above.
+- Client sample (fixture, deliberately dirty): [sample/sample-client.md](sample/sample-client.md)
+- Trust: [../docs/TRUST.md](../docs/TRUST.md)
+- Outreach blurb: [outreach.md](outreach.md)
+
+## Run after a booking
+
+```bash
+python3 scripts/run_audit.py --work work/OWNER-REPO --target OWNER/REPO --client-report --out artifacts
+```
+
+Send the two markdown reports. Wait for option 1 / 2 / 3.

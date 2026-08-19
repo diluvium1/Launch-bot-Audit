@@ -4,29 +4,27 @@ Agent, skill, and parameterized workflow that hardens a repo that shipped fast.
 
 Given `owner/repo` and a branch, Launch bot Audit runs a **fixed 20-point checklist in order**, lists every finding with file and line, applies or proposes an approved slice, and finishes with a scorecard. Empty checks are `none found` — never omitted, never labeled N/A.
 
-This repository is the portable pack: standing agent rules, the executable skill, SOP v1.1, and a workflow whose **variables are declared, validated, and interpolated** before any clone.
+One **engine**, three surfaces:
+
+| Surface | Path | Price now |
+|---|---|---|
+| Claude skill | `skills/` | free / $39 |
+| Done-for-you service | `service/OFFER.md` | $790 / $1,900 / $4,500 |
+| Local SaaS shell | `saas/app.py` | not billed until cadence is real |
 
 ## Layout
 
 ```
 Launch-bot-Audit/
+├── engine/                     # shared 20-check runner
+├── fixtures/shipped-fast/      # known-hit tree
+├── skills/                     # Claude skill (calls the engine)
+├── service/                    # offer, overlays, sample reports
+├── saas/                       # local dashboard on the same engine
 ├── agent/                      # standing agent
-│   ├── CLAUDE.md
-│   ├── PROMPT.md               # original brief, verbatim
-│   └── agent.yaml
-├── skills/codebase-hardening-audit/
-│   ├── SKILL.md
-│   └── references/
-├── workflows/
-│   ├── hardening-audit.yaml    # variable schema + defaults + steps
-│   └── README.md
-├── schema/
-│   └── workflow-variables.schema.json
-├── templates/                  # report + patch headers
-├── docs/                       # SOP
-├── scripts/                    # validate / resolve / snapshot / scorecard
-├── examples/                   # filled variable files (no secrets)
-└── .github/workflows/          # CI that validates variables, then dry-runs
+├── workflows/ + schema/        # parameterized variables
+├── scripts/                    # validate / resolve / snapshot / run_audit
+└── docs/                       # SOP + go-to-market
 ```
 
 ## Workflow variables (already wired)
@@ -57,11 +55,14 @@ python3 scripts/validate_variables.py examples/diluvium1.evi-starter.yaml
 # 2. Resolve the effective run config (prints JSON)
 python3 scripts/resolve_variables.py --file examples/diluvium1.evi-starter.yaml
 
-# 3. Snapshot a target (needs PROXY_* or a GitHub token)
-python3 scripts/snapshot_repo.py --file examples/diluvium1.evi-starter.yaml
+# 3. Run the engine on the fixture (no GitHub needed)
+python3 scripts/run_audit.py --work fixtures/shipped-fast --target fixture/shipped-fast --client-report --out artifacts
+
+# 4. Local SaaS shell
+python3 saas/app.py 8787   # http://127.0.0.1:8787
 ```
 
-Import `agent/` as the agent template. Invoke the skill `codebase-hardening-audit`. Do **not** enable a cadence until a supervised dry run has been reviewed.
+Import `agent/` as the agent template. Invoke the skill `codebase-hardening-audit`. Sell from `service/OFFER.md`. Do **not** enable a cadence until a supervised dry run has been reviewed.
 
 ## Defaults from the first supervised run
 

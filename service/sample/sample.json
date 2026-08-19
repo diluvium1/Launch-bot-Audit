@@ -1,0 +1,458 @@
+{
+  "scorecard": [
+    {
+      "n": 1,
+      "name": "Duplicate utility functions",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 2,
+      "name": "Secrets committed in config files",
+      "status": "proposed",
+      "count": 2
+    },
+    {
+      "n": 3,
+      "name": "Functions over 400 lines",
+      "status": "none-found",
+      "count": 0
+    },
+    {
+      "n": 4,
+      "name": "Components over 200 lines",
+      "status": "none-found",
+      "count": 0
+    },
+    {
+      "n": 5,
+      "name": "Dead code",
+      "status": "proposed",
+      "count": 4
+    },
+    {
+      "n": 6,
+      "name": "Silent or empty catch blocks",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 7,
+      "name": "API calls in the UI missing loading/error states",
+      "status": "proposed",
+      "count": 2
+    },
+    {
+      "n": 8,
+      "name": "Database queries written directly in route handlers",
+      "status": "proposed",
+      "count": 2
+    },
+    {
+      "n": 9,
+      "name": "Synchronous I/O in request handlers",
+      "status": "proposed",
+      "count": 2
+    },
+    {
+      "n": 10,
+      "name": "List endpoints with no pagination",
+      "status": "proposed",
+      "count": 2
+    },
+    {
+      "n": 11,
+      "name": "Inconsistent API response shapes",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 12,
+      "name": "Floats used for money instead of integer cents",
+      "status": "proposed",
+      "count": 2
+    },
+    {
+      "n": 13,
+      "name": "Dates stored as plain strings instead of ISO 8601",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 14,
+      "name": "External calls with no retry/backoff",
+      "status": "proposed",
+      "count": 4
+    },
+    {
+      "n": 15,
+      "name": "Stale comments that no longer match the code",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 16,
+      "name": "Unvalidated user input",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 17,
+      "name": "API routes missing auth checks",
+      "status": "proposed",
+      "count": 2
+    },
+    {
+      "n": 18,
+      "name": "Missing indexes on frequently queried columns",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 19,
+      "name": "N+1 queries",
+      "status": "proposed",
+      "count": 1
+    },
+    {
+      "n": 20,
+      "name": "Third-party SDKs initialized in more than one place",
+      "status": "proposed",
+      "count": 2
+    }
+  ],
+  "related": [
+    {
+      "check": 17,
+      "path": "app/page.tsx",
+      "line": 1,
+      "evidence": "Page mints or passes a third-party access token with no session gate.",
+      "proposed": "If public, gate the mint. If private, keep the URL closed.",
+      "kind": "related",
+      "severity": "high",
+      "finding_id": "H-1"
+    }
+  ],
+  "findings": [
+    {
+      "check": 1,
+      "path": "utils/format.ts",
+      "line": 1,
+      "evidence": "`formatMoney` also defined in utils/format.ts",
+      "proposed": "Keep one implementation and import it.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    },
+    {
+      "check": 2,
+      "path": ".env",
+      "line": 1,
+      "evidence": "Possible committed secret or hardcoded credential.",
+      "proposed": "Move to env; rotate if the value is real.",
+      "kind": "in-scope",
+      "severity": "high",
+      "finding_id": ""
+    },
+    {
+      "check": 2,
+      "path": ".env",
+      "line": 2,
+      "evidence": "Possible committed secret or hardcoded credential.",
+      "proposed": "Move to env; rotate if the value is real.",
+      "kind": "in-scope",
+      "severity": "high",
+      "finding_id": ""
+    },
+    {
+      "check": 5,
+      "path": "components/UnusedWidget.tsx",
+      "line": 1,
+      "evidence": "`UnusedWidget` does not appear imported elsewhere.",
+      "proposed": "Delete or wire it up.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": "L-unused-component"
+    },
+    {
+      "check": 5,
+      "path": "components/Start.tsx",
+      "line": 1,
+      "evidence": "`Start` does not appear imported elsewhere.",
+      "proposed": "Delete or wire it up.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": "L-unused-component"
+    },
+    {
+      "check": 5,
+      "path": "app/api/items/route.ts",
+      "line": 14,
+      "evidence": "Empty `.then` / `.finally`.",
+      "proposed": "Remove the empty handler.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": "L-empty-then"
+    },
+    {
+      "check": 5,
+      "path": "app/api/items/route.ts",
+      "line": 14,
+      "evidence": "Empty `.then` / `.finally`.",
+      "proposed": "Remove the empty handler.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": "L-empty-then"
+    },
+    {
+      "check": 6,
+      "path": "app/api/items/route.ts",
+      "line": 12,
+      "evidence": "Empty catch swallows errors.",
+      "proposed": "Log, toast, or rethrow.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": ""
+    },
+    {
+      "check": 7,
+      "path": "components/Start.tsx",
+      "line": 2,
+      "evidence": "Network call without loading/error state.",
+      "proposed": "Add pending UI and an error path.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": "M-ui-states"
+    },
+    {
+      "check": 7,
+      "path": "app/api/items/route.ts",
+      "line": 14,
+      "evidence": "Network call without loading state.",
+      "proposed": "Add pending UI and an error path.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": "M-ui-states"
+    },
+    {
+      "check": 8,
+      "path": "app/api/items/route.ts",
+      "line": 2,
+      "evidence": "Datastore query in a route handler.",
+      "proposed": "Move to a repository / query module.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    },
+    {
+      "check": 8,
+      "path": "app/api/users/route.ts",
+      "line": 1,
+      "evidence": "Datastore query in a route handler.",
+      "proposed": "Move to a repository / query module.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    },
+    {
+      "check": 9,
+      "path": "app/api/items/route.ts",
+      "line": 1,
+      "evidence": "Synchronous I/O `readFileSync` on a request path.",
+      "proposed": "Use async I/O.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": ""
+    },
+    {
+      "check": 9,
+      "path": "app/api/items/route.ts",
+      "line": 13,
+      "evidence": "Synchronous I/O `readFileSync` on a request path.",
+      "proposed": "Use async I/O.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": ""
+    },
+    {
+      "check": 10,
+      "path": "app/api/items/route.ts",
+      "line": 1,
+      "evidence": "Collection-style handler with no limit/cursor/page.",
+      "proposed": "Add cursor or page+limit.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": ""
+    },
+    {
+      "check": 10,
+      "path": "app/api/users/route.ts",
+      "line": 1,
+      "evidence": "Collection-style handler with no limit/cursor/page.",
+      "proposed": "Add cursor or page+limit.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": ""
+    },
+    {
+      "check": 11,
+      "path": "app/api/items/route.ts",
+      "line": 15,
+      "evidence": "Response key sets differ: [('data', 'echo', 'ok'), ('error',)]",
+      "proposed": "Normalize on `{ data }` / `{ error }`.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    },
+    {
+      "check": 12,
+      "path": "utils/format.ts",
+      "line": 5,
+      "evidence": "Money-like field stored or typed as a float.",
+      "proposed": "Store integer cents.",
+      "kind": "in-scope",
+      "severity": "high",
+      "finding_id": ""
+    },
+    {
+      "check": 12,
+      "path": "prisma/schema.prisma",
+      "line": 8,
+      "evidence": "Money-like field stored or typed as a float.",
+      "proposed": "Store integer cents.",
+      "kind": "in-scope",
+      "severity": "high",
+      "finding_id": ""
+    },
+    {
+      "check": 13,
+      "path": "app/billing/page.tsx",
+      "line": 6,
+      "evidence": "Timestamp assigned a non-ISO string literal.",
+      "proposed": "Persist ISO-8601 (or a real datetime type).",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    },
+    {
+      "check": 14,
+      "path": "lib/db.ts",
+      "line": 7,
+      "evidence": "External call with no retry/backoff nearby.",
+      "proposed": "Retry transient 5xx/network with backoff; do not retry 4xx.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": "M-retry"
+    },
+    {
+      "check": 14,
+      "path": "components/Start.tsx",
+      "line": 2,
+      "evidence": "External call with no retry/backoff nearby.",
+      "proposed": "Retry transient 5xx/network with backoff; do not retry 4xx.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": "M-retry"
+    },
+    {
+      "check": 14,
+      "path": "app/page.tsx",
+      "line": 1,
+      "evidence": "External call with no retry/backoff nearby.",
+      "proposed": "Retry transient 5xx/network with backoff; do not retry 4xx.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": "M-retry"
+    },
+    {
+      "check": 14,
+      "path": "app/api/items/route.ts",
+      "line": 14,
+      "evidence": "External call with no retry/backoff nearby.",
+      "proposed": "Retry transient 5xx/network with backoff; do not retry 4xx.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": "M-retry"
+    },
+    {
+      "check": 15,
+      "path": "lib/legacy.ts",
+      "line": 1,
+      "evidence": "Comment claims deprecation/unused; confirm or delete the code.",
+      "proposed": "Update or remove the comment and the dead path.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    },
+    {
+      "check": 16,
+      "path": "app/api/items/route.ts",
+      "line": 1,
+      "evidence": "Handler reads body/query without a schema parse.",
+      "proposed": "Validate with zod (or similar) before use.",
+      "kind": "in-scope",
+      "severity": "high",
+      "finding_id": ""
+    },
+    {
+      "check": 17,
+      "path": "app/api/items/route.ts",
+      "line": 1,
+      "evidence": "API route has no auth/session check in-file.",
+      "proposed": "Require a session or signed token before side effects.",
+      "kind": "in-scope",
+      "severity": "high",
+      "finding_id": ""
+    },
+    {
+      "check": 17,
+      "path": "app/api/users/route.ts",
+      "line": 1,
+      "evidence": "API route has no auth/session check in-file.",
+      "proposed": "Require a session or signed token before side effects.",
+      "kind": "in-scope",
+      "severity": "high",
+      "finding_id": ""
+    },
+    {
+      "check": 18,
+      "path": "prisma/schema.prisma",
+      "line": 1,
+      "evidence": "Schema defines tables/models but no indexes.",
+      "proposed": "Index columns used in WHERE/JOIN.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": ""
+    },
+    {
+      "check": 19,
+      "path": "app/api/users/route.ts",
+      "line": 5,
+      "evidence": "Await inside a loop next to a query \u2014 possible N+1.",
+      "proposed": "Batch or include the relation in the parent query.",
+      "kind": "in-scope",
+      "severity": "medium",
+      "finding_id": ""
+    },
+    {
+      "check": 20,
+      "path": "lib/stripe.ts",
+      "line": 4,
+      "evidence": "`new Stripe` constructed in ['app/billing/page.tsx', 'lib/stripe.ts']",
+      "proposed": "Initialize once and inject.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    },
+    {
+      "check": 20,
+      "path": "lib/db.ts",
+      "line": 7,
+      "evidence": "`fetchAccessToken(` constructed in ['app/page.tsx', 'lib/db.ts']",
+      "proposed": "Initialize once and inject.",
+      "kind": "in-scope",
+      "severity": "low",
+      "finding_id": ""
+    }
+  ]
+}

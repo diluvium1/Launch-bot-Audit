@@ -1,0 +1,4 @@
+[
+  "tests/test_engine.py::test_fixture_hits_expected_checks",
+  "tests/test_engine.py::test_never_skips"
+]

@@ -1,0 +1,9 @@
+delivery_mode: diff
+client_report: true
+apply_slice: none
+open_pr: false
+cadence: "off"
+size_gate_mb: 20
+artifact_prefix: client-audit
+target_repo: example/replace-me
+branch: main

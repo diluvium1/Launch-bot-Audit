@@ -73,6 +73,8 @@ jobs:
         run: |
           python3 scripts/validate_variables.py
           python3 scripts/validate_variables.py examples/diluvium1.evi-starter.yaml examples/option3-local.yaml
+      - name: Engine fixture tests
+        run: python3 -m pytest tests/test_engine.py -q
       - name: Resolve dispatch overlay when present
         if: github.event_name == 'workflow_dispatch'
         env:

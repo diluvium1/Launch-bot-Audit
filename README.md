@@ -1,0 +1,79 @@
+# Launch bot Audit
+
+Agent, skill, and parameterized workflow that hardens a repo that shipped fast.
+
+Given `owner/repo` and a branch, Launch bot Audit runs a **fixed 20-point checklist in order**, lists every finding with file and line, applies or proposes an approved slice, and finishes with a scorecard. Empty checks are `none found` — never omitted, never labeled N/A.
+
+This repository is the portable pack: standing agent rules, the executable skill, SOP v1.1, and a workflow whose **variables are declared, validated, and interpolated** before any clone.
+
+## Layout
+
+```
+Launch-bot-Audit/
+├── agent/                      # standing agent
+│   ├── CLAUDE.md
+│   ├── PROMPT.md               # original brief, verbatim
+│   └── agent.yaml
+├── skills/codebase-hardening-audit/
+│   ├── SKILL.md
+│   └── references/
+├── workflows/
+│   ├── hardening-audit.yaml    # variable schema + defaults + steps
+│   └── README.md
+├── schema/
+│   └── workflow-variables.schema.json
+├── templates/                  # report + patch headers
+├── docs/                       # SOP
+├── scripts/                    # validate / resolve / snapshot / scorecard
+├── examples/                   # filled variable files (no secrets)
+└── .github/workflows/          # CI that validates variables, then dry-runs
+```
+
+## Workflow variables (already wired)
+
+Declare them in `workflows/hardening-audit.yaml`, override via:
+
+| Channel | Example |
+|---|---|
+| CLI | `python scripts/resolve_variables.py --set target_repo=acme/app --set branch=main` |
+| Env | `LBA_TARGET_REPO=acme/app LBA_BRANCH=main` |
+| File | `examples/diluvium1.evi-starter.yaml` |
+| GitHub Actions | `workflow_dispatch` inputs (same names) |
+
+Required: `target_repo`, `branch`, `delivery_mode`.  
+Optional with defaults: `github_account_id`, `client_report`, `apply_slice`, `open_pr`, `size_gate_mb`, `retry_delays_ms`, `artifact_prefix`, …
+
+See [workflows/README.md](workflows/README.md) and [schema/workflow-variables.schema.json](schema/workflow-variables.schema.json).
+
+## Quick start
+
+```bash
+pip install -r scripts/requirements.txt
+
+# 1. Validate defaults + an example overlay
+python3 scripts/validate_variables.py
+python3 scripts/validate_variables.py examples/diluvium1.evi-starter.yaml
+
+# 2. Resolve the effective run config (prints JSON)
+python3 scripts/resolve_variables.py --file examples/diluvium1.evi-starter.yaml
+
+# 3. Snapshot a target (needs PROXY_* or a GitHub token)
+python3 scripts/snapshot_repo.py --file examples/diluvium1.evi-starter.yaml
+```
+
+Import `agent/` as the agent template. Invoke the skill `codebase-hardening-audit`. Do **not** enable a cadence until a supervised dry run has been reviewed.
+
+## Defaults from the first supervised run
+
+- Delivery: local report + diff. No commit, push, or PR unless asked **for that run**.
+- Ask before any sweeping multi-file change.
+- Size gate: skip first-run monorepos ≫ 5 MB of source (override `size_gate_mb`).
+- Cadence: off.
+
+## Credits
+
+Original checklist prompt: [@nate-stellar](https://github.com/nate-stellar) / [Bot Directory](https://botdirectory.ai/bots/codebase-hardening-auditor/). SOP v1.1 and the variable layer are from the 2026-08-19 supervised engagement.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
